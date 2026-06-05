@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>今晚吃什么</title>
+<style>
+  @import url('https://fonts.loli.net/css2?family=ZCOOL+KuaiLe&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'ZCOOL KuaiLe', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', cursive, sans-serif;
+    background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 50%, #ff9a9e 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  /* 飘浮的装饰元素 */
+  .deco {
+    position: fixed;
+    font-size: 2rem;
+    opacity: 0.3;
+    animation: floatDeco 6s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .deco:nth-child(1) { top: 5%; left: 5%; animation-delay: 0s; }
+  .deco:nth-child(2) { top: 10%; right: 8%; animation-delay: 1s; }
+  .deco:nth-child(3) { bottom: 15%; left: 10%; animation-delay: 2s; }
+  .deco:nth-child(4) { bottom: 8%; right: 5%; animation-delay: 3s; }
+  .deco:nth-child(5) { top: 40%; left: 3%; animation-delay: 0.5s; }
+  .deco:nth-child(6) { top: 50%; right: 3%; animation-delay: 1.5s; }
+  .deco:nth-child(7) { top: 25%; left: 8%; animation-delay: 2.5s; }
+  .deco:nth-child(8) { bottom: 30%; right: 8%; animation-delay: 3.5s; }
+
+  @keyframes floatDeco {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(10deg); }
+  }
+
+  /* 标题区域 */
+  .title-area {
+    text-align: center;
+    z-index: 1;
+    margin-bottom: 2rem;
+  }
+
+  .main-title {
+    font-size: 3rem;
+    color: #e74c3c;
+    text-shadow: 3px 3px 0 #fff, 6px 6px 0 rgba(0,0,0,0.1);
+    letter-spacing: 0.1em;
+    animation: titleBounce 2s ease-in-out infinite;
+  }
+
+  .sub-title {
+    font-size: 1.1rem;
+    color: #c0392b;
+    margin-top: 0.5rem;
+    opacity: 0.8;
+  }
+
+  @keyframes titleBounce {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  /* 闪卡区域 */
+  .card-container {
+    width: 320px;
+    height: 240px;
+    perspective: 800px;
+    z-index: 1;
+    margin-bottom: 2rem;
+  }
+
+  .flash-card {
+    width: 100%;
+    height: 100%;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.15), 0 4px 12px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.1s;
+  }
+
+  .flash-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 8px;
+    border-radius: 24px 24px 0 0;
+  }
+
+  .flash-card[data-province="四川"]::before { background: linear-gradient(90deg, #e74c3c, #c0392b); }
+  .flash-card[data-province="湖南"]::before { background: linear-gradient(90deg, #e67e22, #d35400); }
+  .flash-card[data-province="广西"]::before { background: linear-gradient(90deg, #2ecc71, #27ae60); }
+  .flash-card[data-province="广东"]::before { background: linear-gradient(90deg, #3498db, #2980b9); }
+
+  .province-tag {
+    font-size: 0.85rem;
+    color: #fff;
+    padding: 4px 16px;
+    border-radius: 20px;
+    margin-bottom: 1rem;
+    letter-spacing: 0.1em;
+  }
+
+  .province-tag[data-province="四川"] { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+  .province-tag[data-province="湖南"] { background: linear-gradient(135deg, #e67e22, #d35400); }
+  .province-tag[data-province="广西"] { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+  .province-tag[data-province="广东"] { background: linear-gradient(135deg, #3498db, #2980b9); }
+
+  .food-name {
+    font-size: 2.2rem;
+    color: #2c3e50;
+    text-align: center;
+    line-height: 1.3;
+    transition: all 0.08s;
+  }
+
+  /* 结果状态 */
+  .flash-card.result {
+    animation: resultPop 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  }
+
+  @keyframes resultPop {
+    0% { transform: scale(0.8); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+  }
+
+  .food-name.result {
+    color: #e74c3c;
+    font-size: 2.5rem;
+  }
+
+  /* 提示文字 */
+  .hint {
+    font-size: 1.1rem;
+    color: #fff;
+    background: rgba(0,0,0,0.2);
+    padding: 10px 28px;
+    border-radius: 30px;
+    z-index: 1;
+    animation: hintPulse 1.5s ease-in-out infinite;
+    backdrop-filter: blur(4px);
+  }
+
+  .hint.stopped {
+    animation: none;
+    background: rgba(231, 76, 60, 0.8);
+  }
+
+  @keyframes hintPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(0.96); }
+  }
+
+  /* 底部分享按钮 */
+  .share-btn {
+    margin-top: 1.5rem;
+    padding: 12px 32px;
+    background: linear-gradient(135deg, #07c160, #06ad56);
+    color: #fff;
+    border: none;
+    border-radius: 30px;
+    font-size: 1rem;
+    font-family: 'ZCOOL KuaiLe', cursive;
+    cursor: pointer;
+    z-index: 1;
+    box-shadow: 0 4px 15px rgba(7,193,96,0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: none;
+  }
+
+  .share-btn.visible { display: block; }
+
+  .share-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(7,193,96,0.5);
+  }
+
+  .share-btn:active {
+    transform: translateY(0);
+  }
+
+  /* 五彩纸屑 */
+  .confetti-container {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .confetti {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    animation: confettiFall 2s ease-out forwards;
+  }
+
+  @keyframes confettiFall {
+    0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* 重来按钮 */
+  .retry-btn {
+    margin-top: 0.8rem;
+    padding: 8px 24px;
+    background: transparent;
+    color: #fff;
+    border: 2px solid rgba(255,255,255,0.6);
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-family: 'ZCOOL KuaiLe', cursive;
+    cursor: pointer;
+    z-index: 1;
+    display: none;
+    transition: all 0.2s;
+  }
+
+  .retry-btn.visible { display: block; }
+  .retry-btn:hover { background: rgba(255,255,255,0.2); border-color: #fff; }
+</style>
+</head>
+<body>
+
+  <!-- 装饰元素 -->
+  <div class="deco">🍜</div>
+  <div class="deco">🌶️</div>
+  <div class="deco">🥟</div>
+  <div class="deco">🍲</div>
+  <div class="deco">🥡</div>
+  <div class="deco">🍢</div>
+  <div class="deco">🫕</div>
+  <div class="deco">🍡</div>
+
+  <!-- 标题 -->
+  <div class="title-area">
+    <div class="main-title">今晚吃什么</div>
+    <div class="sub-title">川湘桂粤 · 特色小吃随机选</div>
+  </div>
+
+  <!-- 闪卡 -->
+  <div class="card-container">
+    <div class="flash-card" id="flashCard">
+      <div class="province-tag" id="provinceTag">???</div>
+      <div class="food-name" id="foodName">点我开始</div>
+    </div>
+  </div>
+
+  <!-- 提示 -->
+  <div class="hint" id="hint">👆 点击屏幕开始闪卡</div>
+
+  <!-- 分享按钮 -->
+  <button class="share-btn" id="shareBtn" onclick="shareToWeChat()">📱 分享给微信好友</button>
+
+  <!-- 重来按钮 -->
+  <button class="retry-btn" id="retryBtn" onclick="retry()">🔄 再来一次</button>
+
+  <!-- 五彩纸屑容器 -->
+  <div class="confetti-container" id="confettiContainer"></div>
+
+<script>
+  const foods = [
+    { name: '麻婆豆腐', province: '四川' },
+    { name: '担担面', province: '四川' },
+    { name: '钟水饺', province: '四川' },
+    { name: '龙抄手', province: '四川' },
+    { name: '钵钵鸡', province: '四川' },
+    { name: '臭豆腐', province: '湖南' },
+    { name: '糖油粑粑', province: '湖南' },
+    { name: '口味虾', province: '湖南' },
+    { name: '长沙米粉', province: '湖南' },
+    { name: '常德牛肉粉', province: '湖南' },
+    { name: '螺蛳粉', province: '广西' },
+    { name: '桂林米粉', province: '广西' },
+    { name: '南宁老友粉', province: '广西' },
+    { name: '梧州龟苓膏', province: '广西' },
+    { name: '肠粉', province: '广东' },
+    { name: '虾饺', province: '广东' },
+    { name: '煲仔饭', province: '广东' },
+    { name: '双皮奶', province: '广东' },
+    { name: '干炒牛河', province: '广东' },
+  ];
+
+  let flashing = false;
+  let timer = null;
+  let currentIndex = 0;
+  let started = false;
+
+  const flashCard = document.getElementById('flashCard');
+  const foodNameEl = document.getElementById('foodName');
+  const provinceTag = document.getElementById('provinceTag');
+  const hint = document.getElementById('hint');
+  const shareBtn = document.getElementById('shareBtn');
+  const retryBtn = document.getElementById('retryBtn');
+  const confettiContainer = document.getElementById('confettiContainer');
+
+  // 打乱数组
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  let shuffled = shuffle(foods);
+
+  function startFlashing() {
+    if (flashing) return;
+    flashing = true;
+    started = true;
+
+    hint.textContent = '👆 点击屏幕停下！';
+    hint.classList.remove('stopped');
+    shareBtn.classList.remove('visible');
+    retryBtn.classList.remove('visible');
+    flashCard.classList.remove('result');
+    foodNameEl.classList.remove('result');
+    confettiContainer.innerHTML = '';
+
+    let speed = 60;
+    let count = 0;
+
+    function flash() {
+      currentIndex = (currentIndex + 1) % shuffled.length;
+      const item = shuffled[currentIndex];
+      foodNameEl.textContent = item.name;
+      provinceTag.textContent = item.province;
+      provinceTag.setAttribute('data-province', item.province);
+      flashCard.setAttribute('data-province', item.province);
+      count++;
+
+      // 逐渐减速效果由用户点击控制，这里保持匀速闪现
+      timer = setTimeout(flash, speed);
+    }
+
+    flash();
+  }
+
+  function stopFlashing() {
+    if (!flashing) return;
+    flashing = false;
+    clearTimeout(timer);
+
+    const item = shuffled[currentIndex];
+    foodNameEl.textContent = item.name;
+    foodNameEl.classList.add('result');
+    flashCard.classList.add('result');
+
+    hint.textContent = `🎉 今晚就吃【${item.name}】！`;
+    hint.classList.add('stopped');
+    shareBtn.classList.add('visible');
+    retryBtn.classList.add('visible');
+
+    // 放五彩纸屑
+    launchConfetti();
+  }
+
+  function handleTap() {
+    if (!started || !flashing) {
+      startFlashing();
+    } else if (flashing) {
+      stopFlashing();
+    }
+  }
+
+  document.body.addEventListener('click', function(e) {
+    // 不拦截按钮点击
+    if (e.target.tagName === 'BUTTON') return;
+    handleTap();
+  });
+
+  document.body.addEventListener('touchend', function(e) {
+    if (e.target.tagName === 'BUTTON') return;
+    e.preventDefault();
+    handleTap();
+  });
+
+  function retry() {
+    shuffled = shuffle(foods);
+    currentIndex = 0;
+    started = false;
+    flashing = false;
+    clearTimeout(timer);
+
+    foodNameEl.textContent = '点我开始';
+    foodNameEl.classList.remove('result');
+    provinceTag.textContent = '???';
+    provinceTag.removeAttribute('data-province');
+    flashCard.classList.remove('result');
+    flashCard.removeAttribute('data-province');
+    hint.textContent = '👆 点击屏幕开始闪卡';
+    hint.classList.remove('stopped');
+    shareBtn.classList.remove('visible');
+    retryBtn.classList.remove('visible');
+    confettiContainer.innerHTML = '';
+  }
+
+  function launchConfetti() {
+    const colors = ['#e74c3c', '#e67e22', '#2ecc71', '#3498db', '#9b59b6', '#f1c40f', '#1abc9c', '#ff6b81'];
+    for (let i = 0; i < 50; i++) {
+      const confetti = document.createElement('div');
+      confetti.className = 'confetti';
+      confetti.style.left = Math.random() * 100 + '%';
+      confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+      confetti.style.animationDelay = Math.random() * 0.5 + 's';
+      confetti.style.animationDuration = (1.5 + Math.random()) + 's';
+      confetti.style.width = (6 + Math.random() * 8) + 'px';
+      confetti.style.height = (6 + Math.random() * 8) + 'px';
+      confettiContainer.appendChild(confetti);
+    }
+    // 2.5秒后清除
+    setTimeout(() => { confettiContainer.innerHTML = ''; }, 3000);
+  }
+
+  function shareToWeChat() {
+    const item = shuffled[currentIndex];
+    const url = window.location.href;
+    const shareText = `🎲 今晚吃什么？\n\n我抽到了【${item.name}】（${item.province}）！\n\n你也来试试 👉 ${url}`;
+
+    if (navigator.share) {
+      navigator.share({
+        title: '今晚吃什么？我选了' + item.name + '！',
+        text: shareText,
+        url: url
+      }).catch(() => { copyToClipboard(shareText); });
+    } else {
+      copyToClipboard(shareText);
+    }
+  }
+
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        showCopySuccess();
+      }).catch(() => {
+        fallbackCopy(text);
+      });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      document.execCommand('copy');
+      showCopySuccess();
+    } catch(e) {
+      alert(text);
+    }
+    document.body.removeChild(textarea);
+  }
+
+  function showCopySuccess() {
+    const btn = document.getElementById('shareBtn');
+    const original = btn.textContent;
+    btn.textContent = '✅ 已复制链接！发给好友吧';
+    setTimeout(() => { btn.textContent = original; }, 2500);
+  }
+</script>
+
+</body>
+</html>
